@@ -28,7 +28,7 @@ class E621
     unless cache_hit.nil?
       cache_hit
     else
-      url = "https://e621.net/posts.json?tags=#{tags}"
+      url = "https://e621.net/posts.json?v1=true&tags=#{tags}"
       after_id = after.gsub(/\D/, '') if after
       url = "#{url}&page=b#{after_id}" if after_id
       before_id = before.gsub(/\D/, '') if before
