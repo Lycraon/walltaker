@@ -5,8 +5,8 @@ ENV NODE_OPTIONS=--max-old-space-size=64
 WORKDIR /source
 COPY package.json package-lock.json ./
 COPY ${APP_DIR}/package.json ./apps/web/package.json
-COPY ${APP_DIR}/scripts ./scripts
-COPY ${APP_DIR}/frontend ./frontend
+COPY ${APP_DIR}/scripts ./apps/web/scripts
+COPY ${APP_DIR}/frontend ./apps/web/frontend
 COPY app/javascript ./app/javascript
 COPY app/assets ./app/assets
 COPY public/*.css public/e621postid.gif ./public/
@@ -18,7 +18,12 @@ RUN set -eu; \
     "$@"
 RUN set -eu; \
     set -- npm run build; \
-    if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace="$WORKSPACE"; fi; \
+    if [ -n "$WORKSPACE" ]; then \
+        cd /source; \
+        set -- "$@" --workspace="$WORKSPACE"; \
+    else \
+        cd /source/apps/web; \
+    fi; \
     "$@"; \
     mkdir -p /output; \
     if [ -d apps/web/dist ]; then cp -a apps/web/dist /output/dist; \
