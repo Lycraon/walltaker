@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +8,7 @@ const pruneRoot = path.join(root, ".turbo", "prune");
 const turbo = process.platform === "win32"
   ? path.join(root, "node_modules", "@turbo", "windows-64", "bin", "turbo.exe")
   : path.join(root, "node_modules", "turbo", "bin", "turbo");
+const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const targets = JSON.parse(readFileSync(path.join(root, "docker-targets.json"), "utf8"));
 const names = process.argv.slice(2);
 const workspaceOutput = spawnSync(
@@ -60,9 +61,25 @@ for (const name of selected) {
   const target = targets[folder];
   const workspace = workspaces.find((item) => item.path.split(/[\\/]/).pop() === folder);
   const full = path.join(pruneRoot, folder, "full");
-  copyInto(path.join(full, workspace.path), full);
-  copyInto(path.join(pruneRoot, folder, "json", "package-lock.json"), path.join(full, "package-lock.json"));
+  const workspaceFolder = path.join(full, workspace.path);
+  for (const entry of readdirSync(workspaceFolder)) {
+    if (entry === "package.json") {
+      copyInto(path.join(workspaceFolder, entry), path.join(full, "package.json"));
+    } else {
+      copyInto(path.join(workspaceFolder, entry), path.join(full, entry));
+    }
+  }
   for (const file of target?.prune ?? []) {
     copyInto(path.join(root, file), path.join(full, file));
+  }
+
+  copyInto(path.join(pruneRoot, folder, "json", "package-lock.json"), path.join(full, "package-lock.json"));
+  const standaloneLock = spawnSync(
+    npm,
+    ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"],
+    { cwd: full, stdio: "inherit", shell: process.platform === "win32" },
+  );
+  if (standaloneLock.status !== 0) {
+    process.exit(standaloneLock.status ?? 1);
   }
 }

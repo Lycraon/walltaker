@@ -12,8 +12,17 @@ COPY app/assets ./app/assets
 COPY public/*.css public/e621postid.gif ./public/
 COPY public/help ./public/help
 COPY public/*.png public/*.svg public/*.ico public/*.jpg public/*.txt ./public/
-RUN if [ -n "$WORKSPACE" ]; then npm ci --include=dev --no-audit --no-fund --workspace="$WORKSPACE"; elif [ -f package-lock.json ]; then npm ci --include=dev --no-audit --no-fund; else npm install --include=dev --no-audit --no-fund; fi
-RUN npm run build
+RUN set -eu; \
+    set -- npm ci --include=dev --no-audit --no-fund; \
+    if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace="$WORKSPACE"; fi; \
+    "$@"
+RUN set -eu; \
+    set -- npm run build; \
+    if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace="$WORKSPACE"; fi; \
+    "$@"; \
+    mkdir -p /output; \
+    if [ -d apps/web/dist ]; then cp -a apps/web/dist /output/dist; \
+    elif [ -d dist ]; then cp -a dist /output/dist; else exit 1; fi
 
 FROM node:24-alpine
 ARG APP_DIR=.
@@ -25,7 +34,7 @@ COPY ${APP_DIR}/src ./src
 COPY ${APP_DIR}/scripts ./scripts
 COPY ${APP_DIR}/frontend ./frontend
 COPY --from=frontend /source/node_modules ./node_modules
-COPY --from=frontend --chown=node:node /source/dist ./dist
+COPY --from=frontend --chown=node:node /output/dist ./dist
 COPY --from=frontend /source/app /app/source/app
 COPY --from=frontend /source/public /app/source/public
 COPY apps/wallpaper-api/src/browser-cookies.js /app/apps/wallpaper-api/src/browser-cookies.js

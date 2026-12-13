@@ -6,8 +6,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY ${APP_DIR}/package.json ./apps/e621-media/package.json
 COPY --chown=node:node ${APP_DIR}/src ./src
-
-RUN if [ -n "$WORKSPACE" ]; then npm ci --omit=dev --no-audit --no-fund --workspace="$WORKSPACE"; elif [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; else npm install --omit=dev --no-audit --no-fund; fi
+RUN set -eu; \
+    set -- npm ci --omit=dev --no-audit --no-fund; \
+    if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace="$WORKSPACE"; fi; \
+    "$@"
 
 USER node
 EXPOSE 3001
