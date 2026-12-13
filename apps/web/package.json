@@ -13,7 +13,7 @@
     "dev": "tsx scripts/dev.js",
     "pretest": "tsx scripts/build-assets.js",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.js",
-    "typecheck": "tsc --build"
+    "check-types": "tsc --build"
   },
   "devDependencies": {
     "autoprefixer": "^10.7.1",

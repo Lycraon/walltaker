@@ -48,3 +48,15 @@
 __pycache__/
 node_modules/
 /apps/web/dist/
+
+# Turborepo
+.turbo
+
+
+# TypeScript build metadata
+*.tsbuildinfo
+
+# Build outputs
+dist/
+build/
+.next/

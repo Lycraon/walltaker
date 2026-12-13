@@ -67,7 +67,7 @@ The preview mounts `src` and uses Node watch mode. Source edits reconnect socket
 as the process reloads. Dependency/Dockerfile changes trigger a capped rebuild
 and replacement of this service through the preview watcher.
 
-`npm test --prefix services/cable` runs local protocol, state, cleanup, resource
+`npm test --prefix apps/cable` runs local protocol, state, cleanup, resource
 and fast liveness tests. The isolated Redis/process test is enabled with
 `TEST_REDIS_URL`; the dedicated stack runs every check:
 

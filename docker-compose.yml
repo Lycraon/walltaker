@@ -3,6 +3,9 @@ services:
     build:
       context: .
       dockerfile: apps/database/Dockerfile
+      args:
+        APP_DIR: apps/database
+        WORKSPACE: "@walltaker/database"
     restart: "no"
     mem_limit: 128m
     memswap_limit: 160m
@@ -47,6 +50,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        APP_DIR: apps/web
+        WORKSPACE: "@walltaker/web"
     restart: unless-stopped
     mem_limit: 128m
     memswap_limit: 160m
@@ -73,6 +79,9 @@ services:
     build: 
       context: .
       dockerfile: apps/accounts/Dockerfile
+      args:
+        APP_DIR: apps/accounts
+        WORKSPACE: "@walltaker/accounts"
     restart: unless-stopped
     mem_limit: 160m
     memswap_limit: 192m
@@ -105,6 +114,9 @@ services:
     build: 
       context: .
       dockerfile: apps/e621-media/Dockerfile
+      args:
+        APP_DIR: apps/e621-media
+        WORKSPACE: "@walltaker/e621-media"
     restart: unless-stopped
     environment:
       SECRET_KEY_BASE: ${SECRET_KEY_BASE}
@@ -116,6 +128,9 @@ services:
     build:
       context: .
       dockerfile: apps/wallpaper-api/Dockerfile
+      args:
+        APP_DIR: apps/wallpaper-api
+        WORKSPACE: "@walltaker/wallpaper-api"
     restart: unless-stopped
     mem_limit: 256m
     memswap_limit: 320m
@@ -197,6 +212,9 @@ services:
     build: 
       context: .
       dockerfile: apps/cable/Dockerfile
+      args:
+        APP_DIR: apps/cable
+        WORKSPACE: "@walltaker/cable"
     restart: unless-stopped
     stop_grace_period: 15s
     mem_limit: 128m
