@@ -4,14 +4,14 @@ ARG WORKSPACE=
 ENV NODE_ENV=production TZ=UTC NODE_OPTIONS=--max-old-space-size=64
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY ${APP_DIR}/package.json ./apps/accounts/package.json
-COPY ${APP_DIR}/src ./src
+COPY ${APP_DIR}/ ./apps/accounts/
 
 RUN set -eu; \
     set -- npm ci --omit=dev --no-audit --no-fund; \
     if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace="$WORKSPACE"; fi; \
     "$@"
 
+WORKDIR /app/apps/accounts
 USER node
 EXPOSE 3003
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:3003/up').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"

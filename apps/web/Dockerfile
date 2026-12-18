@@ -4,10 +4,7 @@ ARG WORKSPACE=
 ENV NODE_OPTIONS=--max-old-space-size=64
 WORKDIR /source
 COPY package.json package-lock.json ./
-COPY ${APP_DIR}/package.json ./apps/web/package.json
-COPY ${APP_DIR}/scripts ./apps/web/scripts
-COPY ${APP_DIR}/frontend ./apps/web/frontend
-COPY ${APP_DIR}/postcss.config.mjs ./apps/web/postcss.config.mjs
+COPY ${APP_DIR}/ ./apps/web/
 COPY app/javascript ./app/javascript
 COPY app/assets ./app/assets
 COPY public/*.css public/e621postid.gif ./public/
@@ -35,10 +32,7 @@ ARG APP_DIR=.
 ARG WORKSPACE=
 ENV NODE_ENV=production NODE_OPTIONS=--max-old-space-size=64 WALLTAKER_SOURCE_ROOT=/app/source NODE_WEB_ASSET_DIR=/app/web/dist
 WORKDIR /app/web
-COPY ${APP_DIR}/package.json ./package.json
-COPY ${APP_DIR}/src ./src
-COPY ${APP_DIR}/scripts ./scripts
-COPY ${APP_DIR}/frontend ./frontend
+COPY ${APP_DIR}/ ./
 COPY --from=frontend /source/node_modules ./node_modules
 COPY --from=frontend --chown=node:node /output/dist ./dist
 COPY --from=frontend /source/app /app/source/app

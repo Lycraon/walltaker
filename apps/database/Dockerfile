@@ -5,8 +5,7 @@ RUN apk add --no-cache postgresql-client
 
 WORKDIR /source
 COPY package.json package-lock.json ./
-COPY ${APP_DIR}/package.json ./apps/database/package.json
-COPY ${APP_DIR}/. ./apps/database/
+COPY ${APP_DIR}/ ./apps/database/
 COPY db/ ./db/
 COPY scripts/provision-*.sh ./scripts/
 RUN set -eu; \
