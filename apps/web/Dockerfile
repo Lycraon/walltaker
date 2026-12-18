@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY ${APP_DIR}/package.json ./apps/web/package.json
 COPY ${APP_DIR}/scripts ./apps/web/scripts
 COPY ${APP_DIR}/frontend ./apps/web/frontend
+COPY ${APP_DIR}/postcss.config.mjs ./apps/web/postcss.config.mjs
 COPY app/javascript ./app/javascript
 COPY app/assets ./app/assets
 COPY public/*.css public/e621postid.gif ./public/
