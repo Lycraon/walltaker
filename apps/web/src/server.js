@@ -1,17 +1,18 @@
 import {createServer} from './app.js';
 
 const config = {
-  baseUrl:process.env.WALLTAKER_BASE_URL,
+  baseUrl:process.env.WALLTAKER_BASE_URL || 'http://localhost:3000',
   backendUrl:process.env.BROWSER_BACKEND_URL || 'http://wallpaper_api:3002',
   accountsUrl:process.env.ACCOUNTS_BACKEND_URL || 'http://accounts:3003',
   secretKeyBase:process.env.SECRET_KEY_BASE,
   trustProxyHops:Number(process.env.NODE_WEB_TRUST_PROXY_HOPS || 0),
+  allowedHosts:(process.env.WALLTAKER_HOST || '').split(',').map(value=>value.trim()).filter(Boolean),
   liveReload:process.env.WALLTAKER_LIVE_RELOAD === 'true',
   assetsDirectory:process.env.NODE_WEB_ASSET_DIR,
   publicEnv:Object.fromEntries(['COMMIT_HASH','COMMIT_LINK','RELEASE_CREATED_AT'].filter(key => process.env[key]).map(key => [key, process.env[key]])),
 };
 
-const required = ['WALLTAKER_BASE_URL', 'SECRET_KEY_BASE'];
+const required = ['SECRET_KEY_BASE'];
 for (const key of required) {
   if (!process.env[key]) {
     throw new Error(`Missing required environment variable: ${key}`);

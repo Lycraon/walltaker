@@ -18,6 +18,26 @@ export function clientIp(req, hops = 0) {
   return value;
 }
 
+export function publicBaseUrl(req, configuredBaseUrl, allowedHosts = []) {
+  const configured = new URL(configuredBaseUrl);
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const forwardedHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+  const hostHeader = forwardedHost || String(req.headers.host || '').split(',')[0].trim();
+  if (!hostHeader) return configured.origin;
+  let host;
+  try {
+    host = new URL((forwardedProto === 'http' || forwardedProto === 'https' ? forwardedProto : configured.protocol.slice(0,-1)) + '://' + hostHeader);
+  } catch {
+    return configured.origin;
+  }
+  const hostname = host.hostname.toLowerCase();
+  const allowed = new Set([configured.hostname.toLowerCase(), 'localhost', '127.0.0.1', 'node_web', ...allowedHosts.map(value => {
+    try { return new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : 'http://' + value).hostname.toLowerCase(); } catch { return String(value).toLowerCase(); }
+  })]);
+  if (!allowed.has(hostname) || !['http:','https:'].includes(host.protocol) || host.username || host.password) return configured.origin;
+  return host.origin;
+}
+
 export function createApp(config, {backend, router = createRoutes(), logger = console} = {}) {
   const base = new URL(config.baseUrl);
   if (!['http:','https:'].includes(base.protocol) || base.username || base.password) throw new Error('Invalid public URL');
@@ -45,10 +65,31 @@ export function createApp(config, {backend, router = createRoutes(), logger = co
       if (req.headers.host) {
         let host;
         try { host = new URL('http://' + req.headers.host); } catch { throw new HttpError(400, 'Invalid host.'); }
-        if (host.username || host.password || host.pathname !== '/' || host.search || host.hash || ![base.hostname.toLowerCase(),'localhost','127.0.0.1','node_web'].includes(host.hostname.toLowerCase())) throw new HttpError(400, 'Invalid host.');
+        const allowedHostnames = new Set([base.hostname.toLowerCase(),'localhost','127.0.0.1','node_web',...(config.allowedHosts || []).map(value=>{
+          try {
+            return new URL(/^[a-z][a-z0-9+.-]*:/i.test(value)?value:'http://'+value).hostname.toLowerCase();
+          } catch {
+            return String(value).toLowerCase();
+          }
+        })]);
+        if (host.username || host.password || host.pathname !== '/' || host.search || host.hash || !allowedHostnames.has(host.hostname.toLowerCase())) throw new HttpError(400, 'Invalid host.');
       }
-      ctx = {req, res, config, path, params:route.params || {}, requestId, originalUrl:base.origin + req.url, ip:clientIp(req, trustedHops),
-        prefetch:/prefetch/i.test([req.headers.purpose,req.headers['sec-purpose'],req.headers['x-purpose']].join(' ')),
+      const effectiveBaseUrl = publicBaseUrl(req, base.origin, config.allowedHosts);
+      const requestConfig = {
+        ...config
+        , baseUrl:effectiveBaseUrl
+      };
+      ctx = {
+        req,
+        res,
+        config:requestConfig,
+        path,
+        params:route.params || {},
+        requestId,
+        originalUrl:effectiveBaseUrl + req.url,
+        ip:clientIp(req, trustedHops),
+        prefetch:/prefetch/i.test([req.headers.purpose,req.headers['sec-purpose'],
+        req.headers['x-purpose']].join(' ')),
         cookies:new Cookies(req.headers.cookie, base.protocol === 'https:'),
       };
       ctx.flash = new Flash(ctx.cookies, codec);
@@ -83,26 +124,50 @@ export function createApp(config, {backend, router = createRoutes(), logger = co
         // CSRF is checked against the browser's original cookie before a
         // context lookup can rotate or migrate it during this request.
         if (!['GET','HEAD','OPTIONS'].includes(ctx.method)) {
-          const result = await ctx.call('browser', 'csrf', {tokens:[ctx.body.authenticity_token, req.headers['x-csrf-token']], method:ctx.method, path, origin:req.headers.origin || null});
-          if (!result.verified) throw new HttpError(422, 'Your form expired or could not be verified. Please reload and try again.');
+          const result = await ctx.call('browser', 'csrf', {tokens:[ctx.body.authenticity_token, req.headers['x-csrf-token']], method:ctx.method, path, origin:req.headers.origin || null, baseUrl:effectiveBaseUrl});
+          if (!result.verified)
+            throw new HttpError(422, 'Your form expired or could not be verified. Please reload and try again.');
         }
         ctx.auth = await ctx.call('browser', 'context', {path, ip:ctx.ip});
         ctx.applyCookies(ctx.auth);
-        if (ctx.auth.evil_blocked) { ctx.flash.set('alert', 'The evil account is unavailable while invite-only mode is enabled.'); ctx.redirect('/login'); }
+        if (ctx.auth.evil_blocked) {
+          ctx.flash.set('alert', 'The evil account is unavailable while invite-only mode is enabled.'); ctx.redirect('/login');
+        }
       }
-      if (!ctx.response) await route.handler(ctx);
-      if (!ctx.response) throw new Error('Route did not produce a response');
+
+      if (!ctx.response)
+        await route.handler(ctx);
+
+      if (!ctx.response)
+        throw new Error('Route did not produce a response');
+
       ctx.flash.commit();
       const {status, body, headers} = ctx.response;
-      const responseHeaders = {'cache-control':'no-store', 'x-frame-options':'SAMEORIGIN', 'referrer-policy':'strict-origin-when-cross-origin', ...headers, ...(ctx.cookies.headers().length ? {'set-cookie':ctx.cookies.headers()} : {})};
-      if (headers['x-frame-options'] === null) delete responseHeaders['x-frame-options'];
+      const responseHeaders = {
+        'cache-control':'no-store',
+        'x-frame-options':'SAMEORIGIN',
+        'referrer-policy':'strict-origin-when-cross-origin',
+        ...headers,
+        ...(ctx.cookies.headers().length ? {'set-cookie':ctx.cookies.headers()} : {})
+      };
+
+      if (headers['x-frame-options'] === null)
+        delete responseHeaders['x-frame-options'];
+
       res.writeHead(status,responseHeaders);
       res.end(req.method === 'HEAD' ? undefined : body);
     } catch (error) {
       req.resume();
       if (res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
       const result = errorResponse(error, requestId, req.headers.accept);
-      if (result.status >= 500) logger.error(JSON.stringify({event:'node-web-error', request_id:requestId, status:result.status}));
+      if (result.status >= 500)
+        logger.error(JSON.stringify({
+          event:'node-web-error',
+          request_id:requestId,
+          status:result.status,
+          error:error?.name,
+          message:error?.message
+        }));
       // Failed submissions never serialize the submitted form or exception.
       res.writeHead(result.status, {'content-type':result.type, 'cache-control':'no-store', ...(error instanceof HttpError ? error.headers : {}), ...(ctx?.cookies.headers().length ? {'set-cookie':ctx.cookies.headers()} : {})});
       res.end(req.method === 'HEAD' ? undefined : result.body);

@@ -5,7 +5,7 @@ import {createHmac} from 'node:crypto';
 import {mkdtemp, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createApp, clientIp, createServer} from '../src/app.js';
+import {createApp, clientIp, createServer, publicBaseUrl} from '../src/app.js';
 import {createBackend} from '../src/backend.js';
 import {Cookies, Flash, createFlashCodec} from '../src/cookies.js';
 import {parseFields, formMethod} from '../src/forms.js';
@@ -94,6 +94,12 @@ test('routing resolves params, HEAD, method errors, and protects private paths',
 test('redirects stay on the configured public origin', () => {
   assert.equal(redirectLocation('http://localhost/next?q=a#b',config.baseUrl), '/next?q=a#b');
   for (const value of ['https://evil.invalid','//evil.invalid','/\\evil.invalid','/x%0d%0aLocation:evil','javascript:alert(1)','http://user@localhost/']) assert.throws(() => redirectLocation(value,config.baseUrl), {status:400});
+});
+test('public origin follows the request while invalid hosts fall back safely', () => {
+  assert.equal(publicBaseUrl({headers:{host:'localhost:3001'}}, 'http://localhost:3000'), 'http://localhost:3001');
+  assert.equal(publicBaseUrl({headers:{host:'example.test','x-forwarded-proto':'https'}}, 'http://localhost:3000', ['example.test']), 'https://example.test');
+  assert.equal(publicBaseUrl({headers:{host:'second.example','x-forwarded-proto':'https'}}, 'http://localhost:3000', ['example.test', 'second.example']), 'https://second.example');
+  assert.equal(publicBaseUrl({headers:{host:'evil.invalid'}}, 'http://localhost:3000'), 'http://localhost:3000');
 });
 test('only configured proxy hops determine the client address', () => {
   const req = {headers:{'x-forwarded-for':'198.51.100.66, 203.0.113.8, 172.18.0.1'}, socket:{remoteAddress:'::ffff:172.18.0.5'}};

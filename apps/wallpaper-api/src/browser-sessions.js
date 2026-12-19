@@ -113,9 +113,9 @@ export function createBrowserSessions({pool,secretKeyBase,baseUrl,accounts,socia
  return {
   resolve,user,flags,consent,csrfDocument,
   csrf:({cookie,headers={},...input})=>({verified:csrf.verify({cookie:csrfCookie(cookie),legacyToken:legacy.read(cookie).csrf,
-   tokens:input.tokens,method:input.method,path:input.path,origin:input.origin,baseUrl})}),
+   tokens:input.tokens,method:input.method,path:input.path,origin:input.origin,baseUrl:input.baseUrl || baseUrl})}),
   async request(operation,input={},header='') {
-   if(operation==='csrf')return {verified:csrf.verify({cookie:csrfCookie(header),legacyToken:legacy.read(header).csrf,tokens:input.tokens,method:input.method,path:input.path,origin:input.origin,baseUrl})};
+   if(operation==='csrf')return {verified:csrf.verify({cookie:csrfCookie(header),legacyToken:legacy.read(header).csrf,tokens:input.tokens,method:input.method,path:input.path,origin:input.origin,baseUrl:input.baseUrl || baseUrl})};
    if(operation==='context') {
     if(!input.path?.startsWith('/_internal/'))await limiter?.('request',input.ip);
     const result=await resolve(header,{migrate:true}),challenge=csrfDocument(header);
