@@ -47,11 +47,12 @@ export function layout(view, content, pageTitle) {
   const controller = view.surrender && view.users.get(String(view.surrender.controller_user_id));
   const commitHash = String(view.env.COMMIT_HASH || '').trim();
   const commitLink = safeUrl(view.env.COMMIT_LINK,commitHash ? 'https://github.com/Lycraon/walltaker-node/commit/'+encodeURIComponent(commitHash) : 'https://github.com/Lycraon/walltaker-node/tree/main');
-  
+
   const referenceYear = 2026;
-  const lastReleaseYear = new Date(view.env.RELEASE_CREATED_AT ).getFullYear();
+  const releaseDate = view.env.RELEASE_CREATED_AT ? new Date(view.env.RELEASE_CREATED_AT) : null;
+  const lastReleaseYear = releaseDate && !Number.isNaN(releaseDate.getTime()) ? releaseDate.getFullYear() : referenceYear;
   const copyrightYear = Math.max(referenceYear, lastReleaseYear);
-  
+
   return html`<!doctype html>
     <html lang="en" class="${user ? 'force-' + (['light','dark'].includes(user.colour_preference) ? user.colour_preference : ({0:'auto',1:'light',2:'dark'}[user.colour_preference] || 'auto')) : ''} current-mascot-${mascot} ${user?.pervert ? 'currently-perverted' : ''}">
       <head>
@@ -125,9 +126,9 @@ export function layout(view, content, pageTitle) {
               <dialog class="modal" data-discord-invite-target="modal">
                 <h4>Just a note!</h4>
                 <p>
-                  To keep things organized and peaceful, we ask that you verify your walltaker account in the discord when you join. 
-                  It's really quick, doesn't require anything other than your username and a link ID from your account! 
-                  <strong>We also kick discord accounts newer than a week old or those without profile pictures!</strong> 
+                  To keep things organized and peaceful, we ask that you verify your walltaker account in the discord when you join.
+                  It's really quick, doesn't require anything other than your username and a link ID from your account!
+                  <strong>We also kick discord accounts newer than a week old or those without profile pictures!</strong>
                   Try again after that period if you can't join.
                 </p>
                 <div class="modal__buttons">

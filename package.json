@@ -2,12 +2,7 @@
   "name": "walltaker",
   "private": true,
   "type": "module",
-  "devEngines": {
-    "packageManager": {
-      "name": "npm",
-      "version": "11.21.3"
-    }
-  },
+  "packageManager": "npm@11.21.3",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -21,7 +16,8 @@
     "docker:prepare": "node scripts/prepare-docker.js",
     "docker:build": "node scripts/build-docker.js",
     "dev:infra": "node scripts/dev-infra.js",
-    "start:db": "npm run start --workspace=@walltaker/database"
+    "start:db": "npm run start --workspace=@walltaker/database",
+    "docker": "docker compose --project-name walltaker up --build --force-recreate -d"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

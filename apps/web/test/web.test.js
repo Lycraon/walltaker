@@ -64,7 +64,9 @@ test('footer links retain spacing and identify the exact configured commit',asyn
 });
 test('footer handles missing metadata and respects explicit deployment links',async t=>{
   const missing=await web(t),page=await missing.get('/login');
-  const body=await page.text();assert.match(body,/Commit unavailable/);assert.doesNotMatch(body,/>#\s*<\/a>/);
+  const body=await page.text();assert.match(body,/Commit unavailable/);assert.doesNotMatch(body,/>#\s*<\/a>/);assert.match(body,/© walltaker\.com 2026/);
+  const invalid=await web(t,{}, {publicEnv:{RELEASE_CREATED_AT:'not-a-date'}});
+  assert.match(await (await invalid.get('/login')).text(),/© walltaker\.com 2026/);
   const configured=await web(t,{}, {publicEnv:{COMMIT_HASH:'123456789abcdef',COMMIT_LINK:'https://example.com/releases/123456789'}});
   assert.match(await (await configured.get('/login')).text(),/href="https:\/\/example.com\/releases\/123456789">#123456789/);
 });

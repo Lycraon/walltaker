@@ -1,6 +1,12 @@
 FROM node:24-alpine AS frontend
 ARG APP_DIR=.
 ARG WORKSPACE=
+ARG COMMIT_HASH=
+ARG RELEASE_CREATED_AT=
+ARG COMMIT_LINK=
+ENV COMMIT_HASH=${COMMIT_HASH}
+ENV RELEASE_CREATED_AT=${RELEASE_CREATED_AT}
+ENV COMMIT_LINK=${COMMIT_LINK}
 ENV NODE_OPTIONS=--max-old-space-size=64
 WORKDIR /source
 COPY package.json package-lock.json ./
@@ -30,15 +36,22 @@ RUN set -eu; \
 FROM node:24-alpine
 ARG APP_DIR=.
 ARG WORKSPACE=
-ENV NODE_ENV=production NODE_OPTIONS=--max-old-space-size=64 WALLTAKER_SOURCE_ROOT=/app/source NODE_WEB_ASSET_DIR=/app/web/dist
+ARG COMMIT_HASH=
+ARG RELEASE_CREATED_AT=
+ARG COMMIT_LINK=
+ENV NODE_ENV=production NODE_OPTIONS=--max-old-space-size=64 NODE_WEB_ASSET_DIR=/app/web/dist
+ENV WALLTAKER_SOURCE_ROOT=/app/source
+ENV COMMIT_HASH=${COMMIT_HASH}
+ENV RELEASE_CREATED_AT=${RELEASE_CREATED_AT}
+ENV COMMIT_LINK=${COMMIT_LINK}
 WORKDIR /app/web
 COPY ${APP_DIR}/ ./
 COPY --from=frontend /source/node_modules ./node_modules
 COPY --from=frontend --chown=node:node /output/dist ./dist
 COPY --from=frontend /source/app /app/source/app
 COPY --from=frontend /source/public /app/source/public
-COPY apps/wallpaper-api/src/browser-cookies.js /app/apps/wallpaper-api/src/browser-cookies.js
-COPY apps/e621-media/src/token.js /app/apps/e621-media/src/token.js
+COPY apps/wallpaper-api/src/browser-cookies.js /app/wallpaper-api/src/browser-cookies.js
+COPY apps/e621-media/src/token.js /app/e621-media/src/token.js
 USER node
 EXPOSE 3004
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:3004/up').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
