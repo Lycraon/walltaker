@@ -62,7 +62,6 @@
   },
   {
     "name": "iOS Widget",
-    "section": "clients",
     "url": "https://github.com/PawCorp/walltaker/blob/main/ios.md#ios-widget",
     "platform": "iOS",
     "deprecated": true,
@@ -88,7 +87,6 @@
   },
   {
     "name": "Android Client",
-    "section": "clients",
     "url": "https://github.com/PawCorp/walltaker-android-client/releases/latest",
     "platform": "Android 12+",
     "deprecated": true,
@@ -109,7 +107,6 @@
   },
   {
     "name": "JOI.how",
-    "section": "companion_apps",
     "url": "https://joi.clynamic.net/",
     "match_text": "joihow",
     "link_name": "JOI.how",
