@@ -23,7 +23,7 @@
 !scripts/
 !scripts/provision-*.sh
 
-# refilter the unwanted files 
+# refilter the unwanted files
 **/.git
 **/.gitignore
 **/.dockerignore

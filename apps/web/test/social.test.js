@@ -70,7 +70,8 @@ async function fixture(t,{anonymous=false,e621Service=null}={}){
   const router=new Router();addSocialRoutes(router);
   const server=http.createServer(createApp({baseUrl:'http://localhost',secretKeyBase:'social-tests',backendUrl:'http://localhost'},{router,backend,proxy:()=>{throw Error('Rails unavailable');},logger:{error(){}}}));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
-  return {state,get:(path,options={})=>fetch('http://localhost:'+server.address().port+path,{redirect:'manual',...options})};
+  const baseUrl='http://localhost:'+server.address().port;
+  return {state,baseUrl,get:(path,options={})=>fetch(baseUrl+path,{redirect:'manual',...options})};
 }
 test('all social/community pages and frame fragments render natively with the Rails fallback unavailable',async t=>{
   const {get}=await fixture(t);
@@ -101,10 +102,10 @@ test('private pages require login while leaderboard, public leashes, scoop inter
   for(const path of ['/leaderboard','/users/Bob/leashes','/scoops/81','/news_room/index'])assert.equal((await get(path)).status,200,path);
 });
 test('friend requests and acceptance/removal use actor identity and preserve original redirects and notices',async t=>{
-  const {state,get}=await fixture(t);
+  const {state,get,baseUrl}=await fixture(t);
   assert.match(await (await get('/friendships/requests')).text(),/Chris/);
   let response=await get('/friendships',form({receiver_username:'Alice'}));assert.equal(response.headers.get('location'),'/friendships');
-  response=await get('/friendships',{...form({receiver_username:'Bob',actor_id:'9'}),headers:{...form({}).headers,referer:'http://localhost/friendships/new'}});assert.equal(response.headers.get('location'),'/friendships/new');
+  response=await get('/friendships',{...form({receiver_username:'Bob',actor_id:'9'}),headers:{...form({}).headers,referer:baseUrl+'/friendships/new'}});assert.equal(response.headers.get('location'),'/friendships/new');
   assert.equal(state.calls.find(c=>c.op==='friend-request').input.actor_id,7);
   assert.equal((await get('/friendships/11/accept',form({_method:'put'}))).status,403);
   assert.equal((await get('/friendships/12/accept',form({_method:'put'}))).headers.get('location'),'/friendships');assert.ok(state.friendships[1].confirmed);

@@ -169,6 +169,6 @@ test('native help preserves original static paragraphs, hosts its images nativel
     const response=await get('/help'+(name==='index'?'':'/'+name));const output=await response.text(),plain=s=>s.replace(/<[^>]*>/g,' ').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
     for(const paragraph of copy.help[name])assert.ok(plain(output).includes(paragraph),name+': '+paragraph);
     if(name==='index')assert.match(output,/\/node-assets\/images\/help\//);
-    if(name==='client_guide'){assert.match(output,/ws:\/\/localhost\/cable/);assert.match(output,/data-example="reaction-response"/);assert.match(output,/class="client-guide"/);}
+    if(name==='client_guide'){assert.ok(output.includes(new URL(response.url).origin.replace(/^http/,'ws')+'/cable'));assert.match(output,/data-example="reaction-response"/);assert.match(output,/class="client-guide"/);}
   }
 });
